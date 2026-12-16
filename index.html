@@ -74,7 +74,7 @@
       color: var(--text);
     }
     .field { margin-bottom: 1rem; }
-    input[type="text"], input[type="password"] {
+    input[type="text"], input[type="password"], textarea {
       width: 100%;
       padding: 0.65rem 0.8rem;
       background: var(--input-bg);
@@ -84,7 +84,11 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.88rem;
     }
-    input:focus {
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+    input:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
     }
@@ -135,24 +139,24 @@
 <body>
   <div class="container">
     <h1>Spotify Status Setup</h1>
-    <p class="subtitle">Generate your <code>SPOTIFY_REFRESH_TOKEN</code> automatically in two steps.</p>
+    <p class="subtitle">Generate your <code>SPOTIFY_REFRESH_TOKEN</code> using <code>http://127.0.0.1:8000/callback</code>.</p>
 
     <div class="card">
       <h2><span class="step-badge">Step 1</span> Create a Spotify App</h2>
       <ol>
         <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> and click <strong>Create app</strong>.</li>
-        <li>Copy the Redirect URI below and paste it into your Spotify App's <strong>Redirect URIs</strong> setting, then save:</li>
+        <li>Add the Redirect URI below under <strong>Redirect URIs</strong> in your Spotify App settings, then save:</li>
       </ol>
       <div class="field" style="margin-top: 0.75rem; margin-bottom: 0;">
         <div class="copy-row">
-          <input type="text" id="redirectUri" readonly />
+          <input type="text" id="redirectUri" value="http://127.0.0.1:8000/callback" readonly />
           <button type="button" class="secondary" onclick="copyText('redirectUri', this)">Copy URI</button>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <h2><span class="step-badge">Step 2</span> Authorize &amp; Generate Refresh Token</h2>
+      <h2><span class="step-badge">Step 2</span> Authorize &amp; Exchange Code</h2>
       <form id="authForm" onsubmit="startAuth(event)">
         <div class="field">
           <label for="clientId">Spotify Client ID</label>
@@ -161,10 +165,19 @@
         <div class="field">
           <label for="clientSecret">Spotify Client Secret</label>
           <input type="password" id="clientSecret" placeholder="Paste your Client Secret" required />
-          <div class="hint">Stored temporarily in your browser session only to complete the token exchange.</div>
+          <div class="hint">Stored temporarily in your browser session only to exchange your code for a refresh token.</div>
         </div>
-        <button type="submit">Authorize with Spotify</button>
+        <button type="submit">Open Spotify Authorize URL</button>
       </form>
+
+      <div class="field" style="margin-top: 1.25rem; margin-bottom: 0;">
+        <label for="callbackInput">Callback URL or Authorization <code>code</code></label>
+        <textarea id="callbackInput" placeholder="Paste http://127.0.0.1:8000/callback?code=... or just the code"></textarea>
+        <div class="hint">After approving on Spotify, if your browser lands on <code>http://127.0.0.1:8000/callback?code=...</code>, copy the address bar URL (or the <code>code</code> parameter) and paste it here.</div>
+        <div style="margin-top: 0.75rem;">
+          <button type="button" onclick="exchangeCode()">Generate Refresh Token</button>
+        </div>
+      </div>
 
       <div id="statusBox" class="result-box"></div>
 
@@ -180,8 +193,7 @@
   </div>
 
   <script>
-    const redirectUri = `${window.location.origin}/api/callback`;
-    document.getElementById("redirectUri").value = redirectUri;
+    const REDIRECT_URI = "http://127.0.0.1:8000/callback";
 
     const savedId = sessionStorage.getItem("spotify_client_id");
     const savedSecret = sessionStorage.getItem("spotify_client_secret");
@@ -198,6 +210,29 @@
       setTimeout(() => { btn.textContent = original; }, 1500);
     }
 
+    function showStatus(message, isError = false) {
+      const statusBox = document.getElementById("statusBox");
+      statusBox.className = isError ? "result-box error" : "result-box";
+      statusBox.style.display = "block";
+      statusBox.textContent = message;
+    }
+
+    function extractCode(rawValue) {
+      const trimmed = rawValue.trim();
+      if (!trimmed) return "";
+
+      try {
+        const parsedUrl = new URL(trimmed);
+        const queryCode = parsedUrl.searchParams.get("code");
+        if (queryCode) return queryCode.trim();
+      } catch (_) {
+        // Not a full URL; treat as raw code or query string
+      }
+
+      const codeMatch = trimmed.match(/(?:[?&]code=)?([^&\s]+)/);
+      return codeMatch ? codeMatch[1].trim() : "";
+    }
+
     function startAuth(event) {
       event.preventDefault();
       const clientId = document.getElementById("clientId").value.trim();
@@ -211,39 +246,30 @@
         client_id: clientId,
         response_type: "code",
         scope: "user-read-currently-playing user-read-recently-played",
-        redirect_uri: redirectUri
+        redirect_uri: REDIRECT_URI
       });
-      window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+      window.open(`https://accounts.spotify.com/authorize?${params.toString()}`, "_blank", "noopener");
+      showStatus("Opened Spotify authorization in a new tab. After approving, copy the callback URL (http://127.0.0.1:8000/callback?code=...) or code and paste it above.");
     }
 
-    async function handleCallback() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const code = urlParams.get("code");
-      const authError = urlParams.get("error");
-      const statusBox = document.getElementById("statusBox");
-
-      if (authError) {
-        statusBox.className = "result-box error";
-        statusBox.style.display = "block";
-        statusBox.textContent = `Spotify authorization failed: ${authError}`;
-        return;
-      }
-
-      if (!code) return;
-
-      const clientId = sessionStorage.getItem("spotify_client_id");
-      const clientSecret = sessionStorage.getItem("spotify_client_secret");
+    async function exchangeCode() {
+      const clientId = document.getElementById("clientId").value.trim();
+      const clientSecret = document.getElementById("clientSecret").value.trim();
+      const rawCallback = document.getElementById("callbackInput").value;
+      const code = extractCode(rawCallback);
 
       if (!clientId || !clientSecret) {
-        statusBox.className = "result-box error";
-        statusBox.style.display = "block";
-        statusBox.textContent = "Missing Client ID or Client Secret in browser session. Re-enter them above and click Authorize again.";
+        showStatus("Please enter both your Spotify Client ID and Client Secret.", true);
+        return;
+      }
+      if (!code) {
+        showStatus("Please paste the callback URL or authorization code from Spotify.", true);
         return;
       }
 
-      statusBox.className = "result-box";
-      statusBox.style.display = "block";
-      statusBox.textContent = "Exchanging authorization code for refresh token...";
+      sessionStorage.setItem("spotify_client_id", clientId);
+      sessionStorage.setItem("spotify_client_secret", clientSecret);
+      showStatus("Exchanging authorization code for refresh token...");
 
       try {
         const response = await fetch("/api/callback", {
@@ -253,7 +279,7 @@
             code,
             client_id: clientId,
             client_secret: clientSecret,
-            redirect_uri: redirectUri
+            redirect_uri: REDIRECT_URI
           })
         });
         const data = await response.json();
@@ -262,20 +288,14 @@
           throw new Error(data.error_description || data.error || "Failed to generate refresh token.");
         }
 
-        statusBox.style.display = "none";
+        document.getElementById("statusBox").style.display = "none";
         document.getElementById("refreshTokenOutput").value = data.refresh_token;
         document.getElementById("tokenResult").style.display = "block";
-
         sessionStorage.removeItem("spotify_client_secret");
-        window.history.replaceState({}, document.title, window.location.pathname);
       } catch (err) {
-        statusBox.className = "result-box error";
-        statusBox.style.display = "block";
-        statusBox.textContent = err.message;
+        showStatus(err.message, true);
       }
     }
-
-    handleCallback();
   </script>
 </body>
 </html>
