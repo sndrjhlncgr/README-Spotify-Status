@@ -1,78 +1,83 @@
 <br>
 
 <div align="center">
-<h1 >Spotify Status (README)</h1>
+<h1>Spotify Status (README)</h1>
 <p align="center">View what you listen at spotify.</p>
-</div> 
-
+</div>
 
 <p align="center">
    <a href="https://github.com/sndrjhlncgr/README-Spotify-Status/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/sndrjhlncgr/README-Spotify-Status"></a>
    <a href="https://github.com/sndrjhlncgr/README-Spotify-Status/network"><img alt="GitHub forks" src="https://img.shields.io/github/forks/sndrjhlncgr/README-Spotify-Status"></a>
    <a href="https://github.com/sndrjhlncgr/README-Spotify-Status/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/sndrjhlncgr/README-Spotify-Status"></a>
    <a href="https://github.com/sndrjhlncgr/README-Spotify-Status/blob/master/LICENSE"><img alt="GitHub license" src="https://img.shields.io/github/license/sndrjhlncgr/README-Spotify-Status"></a>
-<p align="center">
+</p>
 
 ![Image of Sandro Cagara](https://i.ibb.co/Tmjxnhs/README-Spotify-Status-v2.jpg)
+
 <p align="center">
    <h3>Demo</h3>
    <img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="500" />
-<p align="center">
+</p>
 
-## Step 1: Create a Spotify App
+<!--
+## Manual Setup (Alternative `curl` Method)
 
-1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and log in.
-2. Click **Create app**, give it a name and description, and add the following under **Redirect URIs**:
+* Open the authorize link in your browser (replace `{SPOTIFY_CLIENT_ID}` with your Client ID):
 
-   ```text
-   http://127.0.0.1:8000/callback
-   ```
+```text
+https://accounts.spotify.com/authorize?client_id={SPOTIFY_CLIENT_ID}&response_type=code&scope=user-read-currently-playing%20user-read-recently-played&redirect_uri=http%3A%2F%2F127.0.0.1%3A8000%2Fcallback
+```
 
-3. Save your settings, then open **Settings** to copy your **Client ID** and **Client Secret**.
+* Log in and approve access, then copy the `code` value from `http://127.0.0.1:8000/callback?code={YOUR_CODE}`.
+* Exchange the code for a refresh token using `curl`:
 
-## Step 2: Get Your Refresh Token
+```sh
+curl -X POST "https://accounts.spotify.com/api/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -u "{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}" \
+  -d "grant_type=authorization_code&code={YOUR_CODE}&redirect_uri=http://127.0.0.1:8000/callback"
+```
 
-1. Paste your **Client ID** into the link below and open it in your browser:
+* Copy the `"refresh_token"` value from the JSON response.
+-->
 
-   ```text
-   https://accounts.spotify.com/authorize?client_id=YOUR_CLIENT_ID&response_type=code&scope=user-read-currently-playing%20user-read-recently-played&redirect_uri=http%3A%2F%2F127.0.0.1%3A8000%2Fcallback
-   ```
+## Setup Guide
 
-2. Click **Agree**. Your browser will redirect to a URL like `http://127.0.0.1:8000/callback?code=...`. Copy the long `code` value from the address bar.
-3. Run this command in your terminal (replace `YOUR_CLIENT_ID`, `YOUR_CLIENT_SECRET`, and `YOUR_CODE`):
+### Step 1: Fork & Deploy to Vercel
+1. Fork [README-Spotify-Status](https://github.com/sndrjhlncgr/README-Spotify-Status).
+2. Register or log in to [Vercel](https://vercel.com/) and create a project linked to your forked repository (set Framework Preset to **Other**).
+3. Deploy the project so you have your live Vercel URL (e.g., `https://<your-vercel-domain>.vercel.app/`).
 
-   ```sh
-   curl -X POST "https://accounts.spotify.com/api/token" \
-     -H "Content-Type: application/x-www-form-urlencoded" \
-     -u "YOUR_CLIENT_ID:YOUR_CLIENT_SECRET" \
-     -d "grant_type=authorization_code&code=YOUR_CODE&redirect_uri=http://127.0.0.1:8000/callback"
-   ```
+### Step 2: Create a Spotify App
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and click **Create app**.
+2. Copy your **Client ID** and **Client Secret**.
+3. Open your app's **Settings** -> **Redirect URIs**, add `http://127.0.0.1:8000/callback`, and click **Save**.
 
-4. Copy the `"refresh_token"` value from the response.
+### Step 3: Authorize & Generate Refresh Token
+1. Open your deployed Vercel URL (`https://<your-vercel-domain>.vercel.app/`) to load the built-in **Spotify Status Setup** page.
+2. Paste your **Spotify Client ID** and **Spotify Client Secret** into the form and click **Open Spotify Authorize URL**.
+3. Log in to Spotify and approve access.
+4. When your browser redirects to `http://127.0.0.1:8000/callback?code=...`, copy the full URL from the address bar (or just the `code` value).
+5. Paste it into the **Callback URL or Authorization code** field and click **Generate Refresh Token**.
+6. Click **Copy Token** to copy your `SPOTIFY_REFRESH_TOKEN`.
 
-## Step 3: Deploy to Vercel
+### Step 4: Add Environment Variables in Vercel & Redeploy
+1. Go to your Vercel project -> **Settings** -> **Environment Variables** and add (avoid white spaces):
+   * `SPOTIFY_CLIENT_ID`
+   * `SPOTIFY_SECRET_ID`
+   * `SPOTIFY_REFRESH_TOKEN`
+   * `SPOTIFY_BAR_COLOR` (Hex color, e.g. `1db954`)
+   * `SPOTIFY_BADGE_COLOR` (Hex color, e.g. `121212`)
+2. Redeploy your Vercel project to apply the variables.
 
-1. **Fork** this repository to your GitHub account.
-2. Sign in to [Vercel](https://vercel.com/) and import your forked repository.
-3. Set the **Framework Preset** to `Other`.
-4. Open **Environment Variables** and add the following (make sure there are no extra spaces):
-   * `SPOTIFY_CLIENT_ID` — Your Spotify Client ID
-   * `SPOTIFY_SECRET_ID` — Your Spotify Client Secret
-   * `SPOTIFY_REFRESH_TOKEN` — The refresh token from Step 2
-   * `SPOTIFY_BAR_COLOR` — Hex color code for the equalizer bars (e.g., `1db954`)
-   * `SPOTIFY_BADGE_COLOR` — Hex color code for the badge background (e.g., `121212`)
-5. Click **Deploy** and copy your live Vercel domain (e.g., `your-app.vercel.app`).
-
-## Step 4: Add the Badge to Your GitHub README
-
-Copy one of the snippets below into your profile `README.md`, replacing `YOUR_VERCEL_DOMAIN` and `YOUR_GITHUB_URL`:
+## Put This in Your README.md
 
 ### Small
 
 <img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="350" />
 
 ```markdown
-[<img src="https://YOUR_VERCEL_DOMAIN/api/run-spotify-status" alt="Spotify Status" width="350" />](YOUR_GITHUB_URL)
+[<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="350" />](LINK_TO_YOUR_ACCOUNT)
 ```
 
 ### Medium
@@ -80,7 +85,7 @@ Copy one of the snippets below into your profile `README.md`, replacing `YOUR_VE
 <img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="400" />
 
 ```markdown
-[<img src="https://YOUR_VERCEL_DOMAIN/api/run-spotify-status" alt="Spotify Status" width="400" />](YOUR_GITHUB_URL)
+[<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="400" />](LINK_TO_YOUR_ACCOUNT)
 ```
 
 ### Large
@@ -88,13 +93,13 @@ Copy one of the snippets below into your profile `README.md`, replacing `YOUR_VE
 <img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="500" />
 
 ```markdown
-[<img src="https://YOUR_VERCEL_DOMAIN/api/run-spotify-status" alt="Spotify Status" width="500" />](YOUR_GITHUB_URL)
+[<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="500" />](LINK_TO_YOUR_ACCOUNT)
 ```
 
-## Contributing
+## Contribution
 
-Contributions and pull requests are welcome!
+Feel free to contribute; PRs are welcome :)
 
 ## License
 
-Copyright (c) 2020 Sandro Cagara | MIT License
+Copyright (c) 2020 Sandro Cagara | Spotify Status
