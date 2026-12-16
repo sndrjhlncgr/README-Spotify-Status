@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Status — Setup & Refresh Token Generator</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --border: #2a2f3c;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #1db954;
+      --accent-hover: #1ed760;
+      --input-bg: #101319;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.75rem;
+      margin: 0 0 0.35rem;
+    }
+    p.subtitle {
+      color: var(--muted);
+      margin: 0 0 1.75rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin: 0 0 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .step-badge {
+      background: rgba(29, 185, 84, 0.16);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    ol {
+      margin: 0;
+      padding-left: 1.25rem;
+      color: var(--muted);
+    }
+    ol li { margin-bottom: 0.45rem; }
+    ol li strong { color: var(--text); }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+    .field { margin-bottom: 1rem; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+    }
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .copy-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .copy-row input { flex: 1; }
+    button {
+      background: var(--accent);
+      color: #08120b;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.1rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #262b38;
+      color: var(--text);
+    }
+    button.secondary:hover { background: #32394a; }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+    .result-box {
+      display: none;
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 8px;
+      background: rgba(29, 185, 84, 0.08);
+      border: 1px solid rgba(29, 185, 84, 0.35);
+    }
+    .result-box.error {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Spotify Status Setup</h1>
+    <p class="subtitle">Generate your <code>SPOTIFY_REFRESH_TOKEN</code> automatically in two steps.</p>
+
+    <div class="card">
+      <h2><span class="step-badge">Step 1</span> Create a Spotify App</h2>
+      <ol>
+        <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> and click <strong>Create app</strong>.</li>
+        <li>Copy the Redirect URI below and paste it into your Spotify App's <strong>Redirect URIs</strong> setting, then save:</li>
+      </ol>
+      <div class="field" style="margin-top: 0.75rem; margin-bottom: 0;">
+        <div class="copy-row">
+          <input type="text" id="redirectUri" readonly />
+          <button type="button" class="secondary" onclick="copyText('redirectUri', this)">Copy URI</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-badge">Step 2</span> Authorize &amp; Generate Refresh Token</h2>
+      <form id="authForm" onsubmit="startAuth(event)">
+        <div class="field">
+          <label for="clientId">Spotify Client ID</label>
+          <input type="text" id="clientId" placeholder="Paste your Client ID" required />
+        </div>
+        <div class="field">
+          <label for="clientSecret">Spotify Client Secret</label>
+          <input type="password" id="clientSecret" placeholder="Paste your Client Secret" required />
+          <div class="hint">Stored temporarily in your browser session only to complete the token exchange.</div>
+        </div>
+        <button type="submit">Authorize with Spotify</button>
+      </form>
+
+      <div id="statusBox" class="result-box"></div>
+
+      <div id="tokenResult" class="result-box">
+        <label for="refreshTokenOutput">Your <code>SPOTIFY_REFRESH_TOKEN</code></label>
+        <div class="copy-row">
+          <input type="text" id="refreshTokenOutput" readonly />
+          <button type="button" onclick="copyText('refreshTokenOutput', this)">Copy Token</button>
+        </div>
+        <div class="hint">Add this value along with <code>SPOTIFY_CLIENT_ID</code> and <code>SPOTIFY_SECRET_ID</code> in your Vercel Project Settings, then redeploy.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const redirectUri = `${window.location.origin}/api/callback`;
+    document.getElementById("redirectUri").value = redirectUri;
+
+    const savedId = sessionStorage.getItem("spotify_client_id");
+    const savedSecret = sessionStorage.getItem("spotify_client_secret");
+    if (savedId) document.getElementById("clientId").value = savedId;
+    if (savedSecret) document.getElementById("clientSecret").value = savedSecret;
+
+    function copyText(inputId, btn) {
+      const el = document.getElementById(inputId);
+      el.select();
+      el.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(el.value);
+      const original = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = original; }, 1500);
+    }
+
+    function startAuth(event) {
+      event.preventDefault();
+      const clientId = document.getElementById("clientId").value.trim();
+      const clientSecret = document.getElementById("clientSecret").value.trim();
+      if (!clientId || !clientSecret) return;
+
+      sessionStorage.setItem("spotify_client_id", clientId);
+      sessionStorage.setItem("spotify_client_secret", clientSecret);
+
+      const params = new URLSearchParams({
+        client_id: clientId,
+        response_type: "code",
+        scope: "user-read-currently-playing user-read-recently-played",
+        redirect_uri: redirectUri
+      });
+      window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+    }
+
+    async function handleCallback() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get("code");
+      const authError = urlParams.get("error");
+      const statusBox = document.getElementById("statusBox");
+
+      if (authError) {
+        statusBox.className = "result-box error";
+        statusBox.style.display = "block";
+        statusBox.textContent = `Spotify authorization failed: ${authError}`;
+        return;
+      }
+
+      if (!code) return;
+
+      const clientId = sessionStorage.getItem("spotify_client_id");
+      const clientSecret = sessionStorage.getItem("spotify_client_secret");
+
+      if (!clientId || !clientSecret) {
+        statusBox.className = "result-box error";
+        statusBox.style.display = "block";
+        statusBox.textContent = "Missing Client ID or Client Secret in browser session. Re-enter them above and click Authorize again.";
+        return;
+      }
+
+      statusBox.className = "result-box";
+      statusBox.style.display = "block";
+      statusBox.textContent = "Exchanging authorization code for refresh token...";
+
+      try {
+        const response = await fetch("/api/callback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: redirectUri
+          })
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.refresh_token) {
+          throw new Error(data.error_description || data.error || "Failed to generate refresh token.");
+        }
+
+        statusBox.style.display = "none";
+        document.getElementById("refreshTokenOutput").value = data.refresh_token;
+        document.getElementById("tokenResult").style.display = "block";
+
+        sessionStorage.removeItem("spotify_client_secret");
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (err) {
+        statusBox.className = "result-box error";
+        statusBox.style.display = "block";
+        statusBox.textContent = err.message;
+      }
+    }
+
+    handleCallback();
+  </script>
+</body>
+</html>
