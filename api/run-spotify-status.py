@@ -1,6 +1,9 @@
-from flask import Flask, Response, render_template
-from base64 import b64encode
+from flask import Flask, Response, redirect, render_template
+from base64 import b64decode, b64encode
+from html import escape
+from io import BytesIO
 from dotenv import load_dotenv, find_dotenv
+from PIL import Image
 
 load_dotenv(find_dotenv())
 
@@ -13,8 +16,6 @@ SPOTIFY_URL_RECENTLY_PLAY = "https://api.spotify.com/v1/me/player/recently-playe
 SPOTIFY_CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
 SPOTIFY_SECRET_ID = os.getenv("SPOTIFY_SECRET_ID")
 SPOTIFY_REFRESH_TOKEN = os.getenv("SPOTIFY_REFRESH_TOKEN")
-SPOTIFY_BAR_COLOR = os.getenv("SPOTIFY_BAR_COLOR")
-SPOTIFY_BADGE_COLOR = os.getenv("SPOTIFY_BADGE_COLOR")
 
 app = Flask(__name__, template_folder="components")
 
@@ -58,18 +59,11 @@ def nowPlaying():
 
 
 def soundVisualizer(soundBars):
-    soundVisualizerCSS = ""
-    START_BAR = 1700  # default: 1700
-    ANIMATIONS = ['animation1', 'animation2', 'animation3']
-    for NTH in range(1, soundBars + 1):
-        START_BAR += 100
-        z = random.randint(0, 2)
-        soundVisualizerCSS += ".spectrograph__bar:nth-child({0}) {{-webkit-animation-name: {1};animation-name: {1};" \
-                              "-webkit-animation-duration: {2}ms;animation-duration: {3}ms;}}".format(NTH,
-                                                                                                      ANIMATIONS[z],
-                                                                                                      str(START_BAR),
-                                                                                                      str(START_BAR))
-    return soundVisualizerCSS
+    return "".join(
+        f".spectrograph__bar:nth-child({n}) {{animation-duration: {random.randint(400, 900)}ms;"
+        f"animation-delay: -{random.randint(0, 900)}ms;}}"
+        for n in range(1, soundBars + 1)
+    )
 
 
 def loadImageB64(url):
@@ -80,21 +74,21 @@ def loadImageB64(url):
 def convertMsToMin(ms):
     seconds = int((ms / 1000) % 60)
     minutes = int((ms / (1000 * 60)) % 60)
-    return str("%d:%d" % (minutes, seconds))
+    return "%d:%02d" % (minutes, seconds)
 
 
 def spectrographWidth():
     return 98
 
 
-def getSpotifyBadgeColor():
-    default = "#1DB954"
-    if SPOTIFY_BADGE_COLOR:
-        return SPOTIFY_BADGE_COLOR
-    return default
+def albumColor(albumCover):
+    image = Image.open(BytesIO(b64decode(albumCover))).convert("RGB").resize((64, 64))
+    colors = sorted(image.quantize(colors=5).convert("RGB").getcolors(), reverse=True)
+    # most dominant color dark enough to show on white
+    return next(("#%02x%02x%02x" % c for _, c in colors if sum(c) < 540), "#1DB954")
 
 
-def setSpotifyObject(item):
+def setSpotifyObject(item, status, progress=None, playing=False):
     soundBars = 41
     soundVisualizerBar = "".join(["<div class='spectrograph__bar'></div>" for i in range(soundBars)])
     soundVisualizerCSS = soundVisualizer(soundBars)
@@ -102,14 +96,14 @@ def setSpotifyObject(item):
     musicTime = convertMsToMin(item["duration_ms"])
     explicit = item["explicit"]
     albumCover = loadImageB64(item["album"]["images"][1]["url"])
-    artistName = item["artists"][0]["name"].replace("&", "&amp;")
-    songName = item["name"].replace("&", "&amp;")
+    artistName = escape(item["artists"][0]["name"])
+    songName = escape(item["name"])
     spotifyIcon = loadImageB64("https://storage.googleapis.com/pr-newsroom-wp/1/2018/11/Spotify_Logo_CMYK_White.png")
-    viewAnimation = len(songName) > 27
-    spotifyBadgeColor = getSpotifyBadgeColor()
+    viewAnimation = len(item["name"]) > 27
+    color = albumColor(albumCover)
 
     spotifyObject = {
-        "spotifyBadgeColor": spotifyBadgeColor,
+        "spotifyBadgeColor": color,
         "spectrographWidth": spectrographWidth(),
         "soundVisualizerBar": soundVisualizerBar,
         "soundVisualizerCSS": soundVisualizerCSS,
@@ -118,24 +112,30 @@ def setSpotifyObject(item):
         "viewAnimation": viewAnimation,
         "songName": songName,
         "albumCover": albumCover,
-        "barColor": SPOTIFY_BAR_COLOR,
+        "barColor": color,
         "explicit": explicit,
         "musicTime": musicTime,
-        "musicLink": musicLink
+        "musicLink": musicLink,
+        "albumName": escape(item["album"]["name"]),
+        "status": status,
+        "progress": None if progress is None else round(progress * 100 / item["duration_ms"], 2),
+        "remaining": item["duration_ms"] - (progress or 0),
+        "playing": playing
     }
     return spotifyObject
 
 
 def makeSVG(data):
-    if data == {}:
+    if not data.get("item"):
         recent_plays = recentlyPlayed()
         size_recent_play = len(recent_plays["items"])
         idx = random.randint(0, size_recent_play - 1)
         item = recent_plays["items"][idx]["track"]
+        spotifyObject = setSpotifyObject(item, "Recently played")
     else:
-        item = data["item"]
-
-    spotifyObject = setSpotifyObject(item)
+        playing = data["is_playing"]
+        status = "Now playing" if playing else "Paused"
+        spotifyObject = setSpotifyObject(data["item"], status, data["progress_ms"], playing)
 
     return render_template("spotifyStatus.html.j2", **spotifyObject)
 
@@ -144,6 +144,11 @@ def makeSVG(data):
 @app.route("/<path:path>")
 def catch_all(path):
     data = nowPlaying()
+
+    if path.rstrip("/").endswith("open"):
+        item = data.get("item") or recentlyPlayed()["items"][0]["track"]
+        return redirect(item["external_urls"]["spotify"])
+
     svg = makeSVG(data)
 
     resp = Response(svg, mimetype="image/svg+xml")
