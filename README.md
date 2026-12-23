@@ -41,6 +41,13 @@ curl -X POST "https://accounts.spotify.com/api/token" \
 * Copy the `"refresh_token"` value from the JSON response.
 -->
 
+## Features
+
+- Blurred album cover background with matching accent colors
+- Now playing, Paused and Recently played states
+- Progress bar, duration and album name
+- Spinning disc and animated visualizer
+
 ## Setup Guide
 
 ### Step 1: Fork & Deploy to Vercel
@@ -66,8 +73,6 @@ curl -X POST "https://accounts.spotify.com/api/token" \
    * `SPOTIFY_CLIENT_ID`
    * `SPOTIFY_SECRET_ID`
    * `SPOTIFY_REFRESH_TOKEN`
-   * `SPOTIFY_BAR_COLOR` (Hex color, e.g. `1db954`)
-   * `SPOTIFY_BADGE_COLOR` (Hex color, e.g. `121212`)
 2. Redeploy your Vercel project to apply the variables.
 
 ## Put This in Your README.md
@@ -94,6 +99,14 @@ curl -X POST "https://accounts.spotify.com/api/token" \
 
 ```markdown
 [<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="500" />](LINK_TO_YOUR_ACCOUNT)
+```
+
+### Open the current track on click
+
+Add `?open` to the link so a click opens the track on Spotify:
+
+```markdown
+[<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="400" />](https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status?open)
 ```
 
 ## Contribution

@@ -1,4 +1,4 @@
-from flask import Flask, Response, redirect, render_template
+from flask import Flask, Response, redirect, render_template, request
 from base64 import b64decode, b64encode
 from html import escape
 from io import BytesIO
@@ -145,7 +145,7 @@ def makeSVG(data):
 def catch_all(path):
     data = nowPlaying()
 
-    if path.rstrip("/").endswith("open"):
+    if "open" in request.args:
         item = data.get("item") or recentlyPlayed()["items"][0]["track"]
         return redirect(item["external_urls"]["spotify"])
 
