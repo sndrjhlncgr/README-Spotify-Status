@@ -1,13 +1,14 @@
 from flask import Flask, Response, redirect, render_template, request
 from base64 import b64decode, b64encode
 from html import escape
+from functools import lru_cache
 from io import BytesIO
 from dotenv import load_dotenv, find_dotenv
 from PIL import Image
 
 load_dotenv(find_dotenv())
 
-import requests, json, os, random
+import requests, json, os, random, time
 
 SPOTIFY_URL_REFRESH_TOKEN = "https://accounts.spotify.com/api/token"
 SPOTIFY_URL_NOW_PLAYING = "https://api.spotify.com/v1/me/player/currently-playing"
@@ -17,6 +18,9 @@ SPOTIFY_CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
 SPOTIFY_SECRET_ID = os.getenv("SPOTIFY_SECRET_ID")
 SPOTIFY_REFRESH_TOKEN = os.getenv("SPOTIFY_REFRESH_TOKEN")
 
+session = requests.Session()
+token_cache = {"token": None, "expires": 0}
+
 app = Flask(__name__, template_folder="components")
 
 
@@ -25,21 +29,18 @@ def getAuth():
 
 
 def refreshToken():
-    data = {
-        "grant_type": "refresh_token",
-        "refresh_token": SPOTIFY_REFRESH_TOKEN,
-    }
-
-    headers = {"Authorization": "Basic {}".format(getAuth())}
-
-    response = requests.post(SPOTIFY_URL_REFRESH_TOKEN, data=data, headers=headers)
-    return response.json()["access_token"]
+    if time.time() >= token_cache["expires"]:
+        data = {"grant_type": "refresh_token", "refresh_token": SPOTIFY_REFRESH_TOKEN}
+        headers = {"Authorization": f"Basic {getAuth()}"}
+        res = session.post(SPOTIFY_URL_REFRESH_TOKEN, data=data, headers=headers).json()
+        token_cache.update(token=res["access_token"], expires=time.time() + res["expires_in"] - 60)
+    return token_cache["token"]
 
 
 def recentlyPlayed():
     token = refreshToken()
     headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(SPOTIFY_URL_RECENTLY_PLAY, headers=headers)
+    response = session.get(SPOTIFY_URL_RECENTLY_PLAY, headers=headers)
 
     if response.status_code == 204:
         return {}
@@ -50,7 +51,7 @@ def recentlyPlayed():
 def nowPlaying():
     token = refreshToken()
     headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(SPOTIFY_URL_NOW_PLAYING, headers=headers)
+    response = session.get(SPOTIFY_URL_NOW_PLAYING, headers=headers)
 
     if response.status_code == 204:
         return {}
@@ -66,8 +67,9 @@ def soundVisualizer(soundBars):
     )
 
 
+@lru_cache(maxsize=32)
 def loadImageB64(url):
-    response = requests.get(url)
+    response = session.get(url)
     return b64encode(response.content).decode("ascii")
 
 
@@ -152,7 +154,7 @@ def catch_all(path):
     svg = makeSVG(data)
 
     resp = Response(svg, mimetype="image/svg+xml")
-    resp.headers["Cache-Control"] = "s-maxage=1"
+    resp.headers["Cache-Control"] = "s-maxage=10, stale-while-revalidate=30"
 
     return resp
 
