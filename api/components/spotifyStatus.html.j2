@@ -329,6 +329,31 @@
                 .status, .spectrograph { color: color-mix(in srgb, {{barColor|safe}} 35%, white); }
                 .fill { background: color-mix(in srgb, {{barColor|safe}} 35%, white); }
                 .track { background: rgba(255,255,255,.3); }
+ 
+                .main, .main *, .ribbon { box-shadow: none !important; text-shadow: none !important; }
+
+                .disc {
+                    border-radius: 50%;
+                    background: repeating-radial-gradient(circle, #111 0 2px, #262626 3px);
+                }
+
+                .disc::after {
+                    content: "";
+                    position: absolute;
+                    top: 0; right: 0; bottom: 0; left: 0;
+                    border-radius: 50%;
+                    background: conic-gradient(from 30deg, transparent, rgba(255,255,255,.18) 40deg, transparent 80deg 180deg, rgba(255,255,255,.18) 220deg, transparent 260deg);
+                }
+
+                .disc .album-cover { position: absolute; top: 0; left: 0; width: 104px; height: 104px; border: 0; }
+
+                .disc::after {
+                    background:
+                        conic-gradient(from 30deg, transparent, rgba(255,255,255,.18) 40deg, transparent 80deg 180deg, rgba(255,255,255,.18) 220deg, transparent 260deg),
+                        repeating-radial-gradient(circle, transparent 0 3px, rgba(0,0,0,.18) 4px);
+                }
+
+                .centered { top: 49px; left: 49px; width: 6px; height: 6px; border: 0; z-index: 1; }
 
                 {{soundVisualizerCSS|safe}}
             </style>
