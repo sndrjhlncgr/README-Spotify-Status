@@ -4,159 +4,102 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Spotify Status — Setup & Refresh Token Generator</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #0f1115;
-      --card: #181b22;
-      --border: #2a2f3c;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #1db954;
-      --accent-hover: #1ed760;
-      --input-bg: #101319;
-    }
+    :root { --card: rgba(24,24,24,.86); --border: #2e2e2e; --text: #fff; --muted: #b3b3b3; --accent: #1ed760; --input: #242424; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 2rem 1rem;
-    }
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-    }
-    h1 {
-      font-size: 1.75rem;
-      margin: 0 0 0.35rem;
-    }
-    p.subtitle {
-      color: var(--muted);
-      margin: 0 0 1.75rem;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin-bottom: 1.25rem;
-    }
-    .card h2 {
-      font-size: 1.1rem;
-      margin: 0 0 0.75rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .step-badge {
-      background: rgba(29, 185, 84, 0.16);
-      color: var(--accent);
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      text-transform: uppercase;
-    }
-    ol {
-      margin: 0;
-      padding-left: 1.25rem;
-      color: var(--muted);
-    }
-    ol li { margin-bottom: 0.45rem; }
-    ol li strong { color: var(--text); }
-    label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 0.35rem;
-      color: var(--text);
-    }
+    body { margin: 0; min-height: 100vh; isolation: isolate; background: #121212; color: var(--text); line-height: 1.5; padding: 3rem 1rem;
+      font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    .wall { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+    .covers { position: absolute; inset: -25%; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 14px; align-content: start; transform: rotate(-8deg); animation: drift 40s ease-in-out infinite alternate; }
+    .covers i { aspect-ratio: 1; border-radius: 8px; }
+    .wall::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(18,18,18,.35), rgba(18,18,18,.75)); }
+    @keyframes drift { to { transform: rotate(-8deg) translateY(-80px); } }
+    @media (prefers-reduced-motion: reduce) { .covers { animation: none; } }
+
+    .container { max-width: 640px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2rem; }
+    h1 { font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 900; letter-spacing: -1.5px; line-height: 1.1; margin: 0 0 .5rem; }
+    .subtitle, ol, .hint { color: var(--muted); }
+    .subtitle { margin: 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem; backdrop-filter: blur(16px); }
+    h2 { display: flex; align-items: center; gap: .75rem; font-size: 1.2rem; margin: 0 0 1rem; }
+    .num { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent); color: #000; font-size: .95rem; }
+    ol { margin: 0; padding-left: 1.25rem; }
+    li { margin-bottom: .45rem; }
+    strong { color: var(--text); }
+    label { display: block; font-size: .85rem; font-weight: 700; margin-bottom: .35rem; }
     .field { margin-bottom: 1rem; }
-    input[type="text"], input[type="password"], textarea {
-      width: 100%;
-      padding: 0.65rem 0.8rem;
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.88rem;
-    }
-    textarea {
-      min-height: 76px;
-      resize: vertical;
-    }
-    input:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-    .copy-row {
-      display: flex;
-      gap: 0.5rem;
-    }
-    .copy-row input { flex: 1; }
-    button {
-      background: var(--accent);
-      color: #08120b;
-      border: none;
-      border-radius: 8px;
-      padding: 0.65rem 1.1rem;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-    button:hover { background: var(--accent-hover); }
-    button.secondary {
-      background: #262b38;
-      color: var(--text);
-    }
-    button.secondary:hover { background: #32394a; }
-    .hint {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 0.35rem;
-    }
-    .result-box {
-      display: none;
-      margin-top: 1rem;
-      padding: 1rem;
-      border-radius: 8px;
-      background: rgba(29, 185, 84, 0.08);
-      border: 1px solid rgba(29, 185, 84, 0.35);
-    }
-    .result-box.error {
-      background: rgba(239, 68, 68, 0.1);
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    input, textarea { width: 100%; min-width: 0; padding: .75rem .9rem; background: var(--input); border: 1px solid transparent; border-radius: 6px;
+      color: var(--text); font: .88rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+    textarea { min-height: 80px; resize: vertical; }
+    input:hover, textarea:hover { border-color: #727272; }
+    input:focus, textarea:focus { outline: 2px solid #fff; }
+    .row { display: flex; gap: .5rem; }
+    button { background: var(--accent); color: #000; border: 0; border-radius: 999px; padding: .75rem 1.5rem; font-family: inherit; font-size: .9rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: transform .1s, filter .15s; }
+    button:hover { transform: scale(1.03); filter: brightness(1.08); }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid #727272; }
+    .wide { width: 100%; }
+    .hint { font-size: .8rem; margin-top: .4rem; }
+    .result-box { display: none; margin-top: 1rem; padding: 1rem; border-radius: 8px; background: rgba(30,215,96,.1); border: 1px solid rgba(30,215,96,.4); }
+    .result-box.error { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.45); color: #fca5a5; }
+    code { color: var(--text); overflow-wrap: anywhere; }
+    a { color: var(--accent); }
+
+    /* typography */
+    body { font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    h1 { font-size: clamp(2rem, 6vw, 2.75rem); font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
+    h2 { font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; }
+    p, li, .hint { text-wrap: pretty; }
+    .hint { line-height: 1.5; }
+    header { margin-bottom: 2.5rem; }
+
+    /* smoothness */
+    header, .card { animation: rise .7s cubic-bezier(.2,.7,.2,1) backwards; }
+    .card { animation-delay: .1s; }
+    .card + .card { animation-delay: .2s; }
+    .result-box { animation: rise .35s ease; }
+    .covers { animation-duration: 60s; will-change: transform; }
+    .covers i { transition: opacity .8s; }
+    input, textarea { transition: border-color .2s, background-color .2s; }
+    button { transition: transform .2s ease, filter .2s ease; }
+    button:active { transform: scale(.97); }
+    button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+    @media (prefers-reduced-motion: reduce) { header, .card, .result-box, .covers { animation: none; } }
+    h1 { color: #fff; }
+    header { text-shadow: 0 2px 16px rgba(0,0,0,.9); }
+    .wall::after { background: radial-gradient(ellipse 560px 260px at 50% 110px, rgba(18,18,18,.95) 35%, transparent), linear-gradient(rgba(18,18,18,.55), rgba(18,18,18,.82)); }
+    .subtitle, .subtitle code { color: #e0e0e0; }
   </style>
 </head>
 <body>
+  <div class="wall"><div class="covers"></div></div>
+
   <div class="container">
-    <h1>Spotify Status Setup</h1>
-    <p class="subtitle">Generate your <code>SPOTIFY_REFRESH_TOKEN</code> using <code>http://127.0.0.1:8000/callback</code>.</p>
+    <header>
+      <h1>Your music,<br />on your README.</h1>
+      <p class="subtitle">Generate your <code>SPOTIFY_REFRESH_TOKEN</code> in two steps.</p>
+    </header>
 
     <div class="card">
-      <h2><span class="step-badge">Step 1</span> Create a Spotify App</h2>
+      <h2><span class="num">1</span> Create a Spotify App</h2>
       <ol>
         <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> and click <strong>Create app</strong>.</li>
-        <li>Add the Redirect URI below under <strong>Redirect URIs</strong> in your Spotify App settings, then save:</li>
+        <li>Add this under <strong>Redirect URIs</strong> in your app settings, then save:</li>
       </ol>
-      <div class="field" style="margin-top: 0.75rem; margin-bottom: 0;">
-        <div class="copy-row">
-          <input type="text" id="redirectUri" value="http://127.0.0.1:8000/callback" readonly />
-          <button type="button" class="secondary" onclick="copyText('redirectUri', this)">Copy URI</button>
-        </div>
+      <div class="row" style="margin-top: .75rem;">
+        <input type="text" id="redirectUri" value="http://127.0.0.1:8000/callback" readonly />
+        <button type="button" class="secondary" onclick="copyText('redirectUri', this)">Copy URI</button>
       </div>
     </div>
 
     <div class="card">
-      <h2><span class="step-badge">Step 2</span> Authorize &amp; Exchange Code</h2>
+      <h2><span class="num">2</span> Authorize &amp; get your token</h2>
       <form id="authForm" onsubmit="startAuth(event)">
         <div class="field">
           <label for="clientId">Spotify Client ID</label>
@@ -167,32 +110,52 @@
           <input type="password" id="clientSecret" placeholder="Paste your Client Secret" required />
           <div class="hint">Stored temporarily in your browser session only to exchange your code for a refresh token.</div>
         </div>
-        <button type="submit">Open Spotify Authorize URL</button>
+        <button type="submit" class="wide">Authorize with Spotify</button>
       </form>
 
-      <div class="field" style="margin-top: 1.25rem; margin-bottom: 0;">
-        <label for="callbackInput">Callback URL or Authorization <code>code</code></label>
+      <div class="field" style="margin: 1.5rem 0 0;">
+        <label for="callbackInput">Callback URL or authorization code</label>
         <textarea id="callbackInput" placeholder="Paste http://127.0.0.1:8000/callback?code=... or just the code"></textarea>
-        <div class="hint">After approving on Spotify, if your browser lands on <code>http://127.0.0.1:8000/callback?code=...</code>, copy the address bar URL (or the <code>code</code> parameter) and paste it here.</div>
-        <div style="margin-top: 0.75rem;">
-          <button type="button" onclick="exchangeCode()">Generate Refresh Token</button>
-        </div>
+        <div class="hint">After approving, copy the address bar URL (or the <code>code</code> parameter) and paste it here.</div>
+        <button type="button" class="wide" style="margin-top: .75rem;" onclick="exchangeCode()">Generate Refresh Token</button>
       </div>
 
       <div id="statusBox" class="result-box"></div>
 
       <div id="tokenResult" class="result-box">
         <label for="refreshTokenOutput">Your <code>SPOTIFY_REFRESH_TOKEN</code></label>
-        <div class="copy-row">
+        <div class="row">
           <input type="text" id="refreshTokenOutput" readonly />
           <button type="button" onclick="copyText('refreshTokenOutput', this)">Copy Token</button>
         </div>
-        <div class="hint">Add this value along with <code>SPOTIFY_CLIENT_ID</code> and <code>SPOTIFY_SECRET_ID</code> in your Vercel Project Settings, then redeploy.</div>
+        <div class="hint">Add this with <code>SPOTIFY_CLIENT_ID</code> and <code>SPOTIFY_SECRET_ID</code> in your Vercel project settings, then redeploy.</div>
       </div>
     </div>
   </div>
 
   <script>
+    const rand = (n) => Math.random() * n | 0;
+    document.querySelector(".covers").innerHTML = Array.from({ length: 160 }, () => {
+      const h = rand(360);
+      return `<i style="background: radial-gradient(circle at ${20 + rand(60)}% ${20 + rand(60)}%, hsl(${h + 150} 80% 65%) 0 18%, transparent 19%), linear-gradient(${rand(360)}deg, hsl(${h} 70% 48%), hsl(${h + 40} 60% 18%))"></i>`;
+    }).join("");
+
+    function showCovers({ results }) {
+      document.querySelectorAll(".covers i").forEach((el, i) => {
+        const url = results[i % results.length]?.artworkUrl100?.replace("100x100", "300x300");
+        if (!url) return;
+        const img = new Image();
+        img.onload = () => {
+          el.style.opacity = 0;
+          setTimeout(() => { el.style.background = `url(${url}) center/cover`; el.style.opacity = 1; }, 800);
+        };
+        img.src = url;
+      });
+    }
+    document.body.append(Object.assign(document.createElement("script"), {
+      src: "https://itunes.apple.com/search?term=pop&entity=album&limit=50&callback=showCovers"
+    }));
+
     const REDIRECT_URI = "http://127.0.0.1:8000/callback";
 
     const savedId = sessionStorage.getItem("spotify_client_id");
