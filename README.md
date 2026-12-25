@@ -16,7 +16,7 @@
 
 <p align="center">
    <h3>Demo</h3>
-   <img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="500" />
+   <img src="https://github-spotify-readme-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="500" />
 </p>
 
 <!--
@@ -79,7 +79,7 @@ curl -X POST "https://accounts.spotify.com/api/token" \
 
 ### Small
 
-<img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="350" />
+<img src="https://github-spotify-readme-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="350" />
 
 ```markdown
 [<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="350" />](LINK_TO_YOUR_ACCOUNT)
@@ -87,7 +87,7 @@ curl -X POST "https://accounts.spotify.com/api/token" \
 
 ### Medium
 
-<img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="400" />
+<img src="https://github-spotify-readme-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="400" />
 
 ```markdown
 [<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="400" />](LINK_TO_YOUR_ACCOUNT)
@@ -95,7 +95,7 @@ curl -X POST "https://accounts.spotify.com/api/token" \
 
 ### Large
 
-<img src="https://readme-spotify-status-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="500" />
+<img src="https://github-spotify-readme-rho.vercel.app/api/run-spotify-status.py" alt="s4nx Playing Now" width="500" />
 
 ```markdown
 [<img src="https://{DOMAIN_OF_YOUR_VERCEL_APP}/api/run-spotify-status" alt="Spotify Status" width="500" />](LINK_TO_YOUR_ACCOUNT)
