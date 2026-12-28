@@ -93,6 +93,37 @@
     #tokenResult { margin-top: 0; background: var(--card); border-color: var(--accent); }
     #tokenResult .hint { margin-top: .75rem; }
     #tokenResult .row button { padding-inline: 1rem; }
+
+    /* one screen, player-style */
+    body { height: 100dvh; min-height: 0; overflow: hidden; margin: 0; padding: 1rem 1rem 72px; display: flex; }
+    .container { width: 100%; height: 100%; margin: auto; align-items: center; grid-template-rows: minmax(0, 1fr); }
+    header { position: static; }
+    main { max-height: 100%; overflow-y: auto; scrollbar-width: none; }
+    main > .card { display: none; margin: 0; padding: 1.25rem; }
+    main > .card.on { display: block; animation: rise .35s ease; }
+    h2 { margin-bottom: .75rem; }
+    .field { margin-bottom: .65rem; }
+    input, textarea { padding: .55rem .8rem; }
+    textarea { min-height: 52px; resize: none; }
+    button { padding: .6rem 1.25rem; }
+    #authForm + .field { margin-top: .9rem !important; }
+    .bar { position: fixed; inset: auto 0 0 0; height: 64px; display: flex; justify-content: center; align-items: center; gap: .5rem;
+      background: #000; border-top: 1px solid #282828; }
+    .bar button { background: transparent; color: #b3b3b3; padding: .5rem .9rem; }
+    .bar button.on { background: #282828; color: #1ed760; }
+    .bar button:disabled { opacity: .4; cursor: default; transform: none; }
+    .eq { display: flex; align-items: flex-end; gap: 3px; height: 18px; margin-right: .5rem; }
+    .eq i { width: 3px; height: 100%; background: #1ed760; transform-origin: bottom; animation: eq .6s ease-in-out infinite alternate; }
+    .eq i:nth-child(2) { animation-delay: -.4s; }
+    .eq i:nth-child(3) { animation-delay: -.2s; }
+    .eq i:nth-child(4) { animation-delay: -.5s; }
+    @keyframes eq { from { transform: scaleY(.25); } }
+    @media (max-width: 860px) {
+      .container { grid-template-rows: auto minmax(0, 1fr); align-content: center; gap: 1rem; }
+      h1 { font-size: 1.75rem; }
+      .subtitle { display: none; }
+    }
+    @media (max-width: 420px) { .eq { display: none; } }
   </style>
 </head>
 <body>
@@ -116,6 +147,7 @@
         <input type="text" id="redirectUri" value="http://127.0.0.1:8000/callback" readonly />
         <button type="button" class="secondary" onclick="copyText('redirectUri', this)">Copy URI</button>
       </div>
+      <button type="button" class="wide" style="margin-top: 1rem;" onclick="go(2)">Next</button>
     </div>
 
     <div class="card">
@@ -175,6 +207,13 @@
     </main>
   </div>
 
+  <nav class="bar">
+    <div class="eq"><i></i><i></i><i></i><i></i></div>
+    <button type="button" onclick="go(1)">Create app</button>
+    <button type="button" onclick="go(2)">Authorize</button>
+    <button type="button" onclick="go(3)" id="valuesTab" disabled>Vercel values</button>
+  </nav>
+
   <script>
     const rand = (n) => Math.random() * n | 0;
     document.querySelector(".covers").innerHTML = Array.from({ length: 160 }, () => {
@@ -228,6 +267,12 @@
       btn.textContent = "Copied!";
       setTimeout(() => { btn.textContent = "Copy all as .env"; }, 1500);
     }
+
+    function go(n) {
+      document.querySelectorAll("main > .card").forEach((el, i) => el.classList.toggle("on", i === n - 1));
+      document.querySelectorAll(".bar button").forEach((el, i) => el.classList.toggle("on", i === n - 1));
+    }
+    go(1);
 
     function showStatus(message, isError = false) {
       const statusBox = document.getElementById("statusBox");
@@ -312,8 +357,8 @@
         document.getElementById("envClientId").value = clientId;
         document.getElementById("envSecretId").value = clientSecret;
         const result = document.getElementById("tokenResult");
-        result.style.display = "block";
-        result.scrollIntoView({ behavior: "smooth" });
+        document.getElementById("valuesTab").disabled = false;
+        go(3);
         sessionStorage.removeItem("spotify_client_secret");
       } catch (err) {
         showStatus(err.message, true);
