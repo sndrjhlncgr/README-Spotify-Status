@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "api/callback.py", "use": "@vercel/python" },
+    { "src": "api/run-spotify-status.py", "use": "@vercel/python" },
+    { "src": "index.html", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/callback", "dest": "/api/callback.py" },
+    { "src": "/api/run-spotify-status(\\.py)?", "dest": "/api/run-spotify-status.py" },
+    { "src": "/", "dest": "/index.html" }
+  ]
+}

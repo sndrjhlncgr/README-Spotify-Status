@@ -89,6 +89,10 @@
       header { position: static; text-align: center; }
       .subtitle { margin-inline: auto; }
     }
+
+    #tokenResult { margin-top: 0; background: var(--card); border-color: var(--accent); }
+    #tokenResult .hint { margin-top: .75rem; }
+    #tokenResult .row button { padding-inline: 1rem; }
   </style>
 </head>
 <body>
@@ -138,15 +142,36 @@
 
       <div id="statusBox" class="result-box"></div>
 
-      <div id="tokenResult" class="result-box">
-        <label for="refreshTokenOutput">Your <code>SPOTIFY_REFRESH_TOKEN</code></label>
-        <div class="row">
-          <input type="text" id="refreshTokenOutput" readonly />
-          <button type="button" onclick="copyText('refreshTokenOutput', this)">Copy Token</button>
-        </div>
-        <div class="hint">Add this with <code>SPOTIFY_CLIENT_ID</code> and <code>SPOTIFY_SECRET_ID</code> in your Vercel project settings, then redeploy.</div>
-      </div>
     </div>
+      <div id="tokenResult" class="card result-box">
+        <h2><span class="num">3</span> Paste these into Vercel</h2>
+        <div class="field">
+          <label for="envClientId">SPOTIFY_CLIENT_ID</label>
+          <div class="row">
+            <input type="password" id="envClientId" data-key="SPOTIFY_CLIENT_ID" readonly />
+            <button type="button" class="secondary" onclick="toggleShow('envClientId', this)">Show</button>
+            <button type="button" onclick="copyText('envClientId', this)">Copy</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="envSecretId">SPOTIFY_SECRET_ID</label>
+          <div class="row">
+            <input type="password" id="envSecretId" data-key="SPOTIFY_SECRET_ID" readonly />
+            <button type="button" class="secondary" onclick="toggleShow('envSecretId', this)">Show</button>
+            <button type="button" onclick="copyText('envSecretId', this)">Copy</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="refreshTokenOutput">SPOTIFY_REFRESH_TOKEN</label>
+          <div class="row">
+            <input type="password" id="refreshTokenOutput" data-key="SPOTIFY_REFRESH_TOKEN" readonly />
+            <button type="button" class="secondary" onclick="toggleShow('refreshTokenOutput', this)">Show</button>
+            <button type="button" onclick="copyText('refreshTokenOutput', this)">Copy</button>
+          </div>
+        </div>
+        <button type="button" class="wide" onclick="copyAll(this)">Copy all as .env</button>
+        <div class="hint">In Vercel, open <strong>Settings → Environment Variables</strong>, paste into the first Key field to fill all three, then save and redeploy.</div>
+      </div>
     </main>
   </div>
 
@@ -188,6 +213,20 @@
       const original = btn.textContent;
       btn.textContent = "Copied!";
       setTimeout(() => { btn.textContent = original; }, 1500);
+    }
+
+    function toggleShow(inputId, btn) {
+      const el = document.getElementById(inputId);
+      const hidden = el.type === "password";
+      el.type = hidden ? "text" : "password";
+      btn.textContent = hidden ? "Hide" : "Show";
+    }
+
+    async function copyAll(btn) {
+      const env = [...document.querySelectorAll("[data-key]")].map(el => `${el.dataset.key}=${el.value}`).join("\n");
+      await navigator.clipboard.writeText(env);
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy all as .env"; }, 1500);
     }
 
     function showStatus(message, isError = false) {
@@ -270,7 +309,11 @@
 
         document.getElementById("statusBox").style.display = "none";
         document.getElementById("refreshTokenOutput").value = data.refresh_token;
-        document.getElementById("tokenResult").style.display = "block";
+        document.getElementById("envClientId").value = clientId;
+        document.getElementById("envSecretId").value = clientSecret;
+        const result = document.getElementById("tokenResult");
+        result.style.display = "block";
+        result.scrollIntoView({ behavior: "smooth" });
         sessionStorage.removeItem("spotify_client_secret");
       } catch (err) {
         showStatus(err.message, true);
