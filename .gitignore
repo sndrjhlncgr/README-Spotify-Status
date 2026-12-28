@@ -3,3 +3,4 @@ SECRET.txt
 images
 .env
 .vercel
+.env*
