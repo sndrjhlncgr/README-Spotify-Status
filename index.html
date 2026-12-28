@@ -124,6 +124,9 @@
       .subtitle { display: none; }
     }
     @media (max-width: 420px) { .eq { display: none; } }
+    .tag { display: inline-block; margin-bottom: 1rem; padding: .3rem .8rem; border-radius: 999px; background: rgba(30,215,96,.14); color: #1ed760; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .credit { margin: 1.5rem 0 0; font-size: .8rem; color: #b3b3b3; }
+    @media (max-width: 860px) { .tag { display: none; } .credit { margin-top: .5rem; } }
   </style>
 </head>
 <body>
@@ -131,8 +134,10 @@
 
   <div class="container">
     <header>
-      <h1>Your music,<br />on your README.</h1>
-      <p class="subtitle">Generate your <code>SPOTIFY_REFRESH_TOKEN</code> in two steps.</p>
+      <div class="tag">Works with Spotify</div>
+      <h1>Press play<br />on your profile.</h1>
+      <p class="subtitle">Show what you’re listening to on your GitHub README.</p>
+      <p class="credit">Open source by <a href="https://github.com/sndrjhlncgr" target="_blank" rel="noopener">@sndrjhlncgr</a> · Not affiliated with Spotify</p>
     </header>
 
     <main>
